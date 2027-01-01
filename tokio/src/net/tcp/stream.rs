@@ -1526,7 +1526,8 @@ impl AsyncWrite for TcpStream {
     }
 
     fn is_write_vectored(&self) -> bool {
-        true
+        // FluxOS sends only the first buffer. Callers that know this put everything in one.
+        !cfg!(target_os = "fluxos")
     }
 
     #[inline]
