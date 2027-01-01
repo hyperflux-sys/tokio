@@ -57,6 +57,11 @@ use std::io;
 /// });
 /// ```
 pub async fn ctrl_c() -> io::Result<()> {
+    // Nobody can send a signal to a program in a VM of FluxOS.
+    #[cfg(target_os = "fluxos")]
+    std::future::pending::<()>().await;
+
+    #[cfg(not(target_os = "fluxos"))]
     os_impl::ctrl_c()?.recv().await;
     Ok(())
 }

@@ -239,6 +239,10 @@ pub(crate) mod unix {
 #[cfg(windows)]
 mod imp;
 
+#[path = "fluxos.rs"]
+#[cfg(target_os = "fluxos")]
+mod imp;
+
 mod kill;
 
 use crate::io::{AsyncRead, AsyncWrite, ReadBuf};

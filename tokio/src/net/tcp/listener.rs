@@ -302,6 +302,11 @@ impl TcpListener {
                 .map(|io| io.into_raw_fd())
                 .map(|raw_fd| unsafe { std::net::TcpListener::from_raw_fd(raw_fd) })
         }
+
+        #[cfg(target_os = "fluxos")]
+        {
+            self.io.into_inner().map(Into::into)
+        }
     }
 
     cfg_not_wasip1! {
@@ -429,6 +434,14 @@ mod sys {
         fn as_fd(&self) -> BorrowedFd<'_> {
             unsafe { BorrowedFd::borrow_raw(self.as_raw_fd()) }
         }
+    }
+}
+
+#[cfg(target_os = "fluxos")]
+impl socket2::AsSocket for TcpListener {
+    fn as_socket(&self) -> socket2::Socket {
+        let listener: &std::net::TcpListener = self.io.as_ref();
+        listener.as_socket()
     }
 }
 

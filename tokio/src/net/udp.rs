@@ -1,5 +1,6 @@
 use crate::io::{Interest, PollEvented, ReadBuf, Ready};
 use crate::net::{to_socket_addrs, ToSocketAddrs};
+#[cfg(not(target_os = "fluxos"))]
 use crate::util::check_socket_for_blocking;
 
 use std::fmt;
@@ -225,6 +226,7 @@ impl UdpSocket {
     /// ```
     #[track_caller]
     pub fn from_std(socket: net::UdpSocket) -> io::Result<UdpSocket> {
+        #[cfg(not(target_os = "fluxos"))]
         check_socket_for_blocking(&socket)?;
 
         let io = mio::net::UdpSocket::from_std(socket);
@@ -254,7 +256,7 @@ impl UdpSocket {
     /// [`std::net::UdpSocket`]: std::net::UdpSocket
     /// [`set_nonblocking`]: fn@std::net::UdpSocket::set_nonblocking
     pub fn into_std(self) -> io::Result<std::net::UdpSocket> {
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "fluxos")))]
         {
             use std::os::fd::{FromRawFd, IntoRawFd};
             self.io
@@ -271,10 +273,21 @@ impl UdpSocket {
                 .map(|io| io.into_raw_socket())
                 .map(|raw_socket| unsafe { std::net::UdpSocket::from_raw_socket(raw_socket) })
         }
+
+        #[cfg(target_os = "fluxos")]
+        {
+            self.io.into_inner().map(Into::into)
+        }
     }
 
+    #[cfg(not(target_os = "fluxos"))]
     fn as_socket(&self) -> socket2::SockRef<'_> {
         socket2::SockRef::from(self)
+    }
+
+    #[cfg(target_os = "fluxos")]
+    fn as_socket(&self) -> socket2::SockRef<'_> {
+        unreachable!("there is no UDP on FluxOS yet, so nobody has a socket")
     }
 
     /// Returns the local address that this socket is bound to.
@@ -2322,7 +2335,7 @@ impl fmt::Debug for UdpSocket {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "fluxos")))]
 mod sys {
     use super::UdpSocket;
     use std::os::fd::{AsFd, AsRawFd, BorrowedFd, RawFd};

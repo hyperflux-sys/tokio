@@ -4,7 +4,7 @@ use std::fmt;
 use std::io;
 use std::net::SocketAddr;
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "fluxos")))]
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, RawFd};
 use std::time::Duration;
 
@@ -840,16 +840,16 @@ impl TcpSocket {
     /// ```
     pub async fn connect(self, addr: SocketAddr) -> io::Result<TcpStream> {
         if let Err(err) = self.inner.connect(&addr.into()) {
-            #[cfg(not(windows))]
+            #[cfg(not(any(windows, target_os = "fluxos")))]
             if err.raw_os_error() != Some(libc::EINPROGRESS) {
                 return Err(err);
             }
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "fluxos"))]
             if err.kind() != io::ErrorKind::WouldBlock {
                 return Err(err);
             }
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "fluxos")))]
         let mio = {
             use std::os::fd::{FromRawFd, IntoRawFd};
 
@@ -864,6 +864,9 @@ impl TcpSocket {
             let raw_socket = self.inner.into_raw_socket();
             unsafe { mio::net::TcpStream::from_raw_socket(raw_socket) }
         };
+
+        #[cfg(target_os = "fluxos")]
+        let mio = mio::net::TcpStream::from_std(self.inner.into());
 
         TcpStream::connect_mio(mio).await
     }
@@ -906,7 +909,7 @@ impl TcpSocket {
     pub fn listen(self, backlog: u32) -> io::Result<TcpListener> {
         self.inner
             .listen(i32::try_from(backlog).unwrap_or(i32::MAX))?;
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "fluxos")))]
         let mio = {
             use std::os::fd::{FromRawFd, IntoRawFd};
 
@@ -921,6 +924,9 @@ impl TcpSocket {
             let raw_socket = self.inner.into_raw_socket();
             unsafe { mio::net::TcpListener::from_raw_socket(raw_socket) }
         };
+
+        #[cfg(target_os = "fluxos")]
+        let mio = mio::net::TcpListener::from_std(self.inner.into());
 
         TcpListener::new(mio)
     }
@@ -959,7 +965,7 @@ impl TcpSocket {
     /// }
     /// ```
     pub fn from_std_stream(std_stream: std::net::TcpStream) -> TcpSocket {
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "fluxos")))]
         {
             use std::os::fd::{FromRawFd, IntoRawFd};
 
@@ -973,6 +979,13 @@ impl TcpSocket {
 
             let raw_socket = std_stream.into_raw_socket();
             unsafe { TcpSocket::from_raw_socket(raw_socket) }
+        }
+
+        #[cfg(target_os = "fluxos")]
+        {
+            TcpSocket {
+                inner: std_stream.into(),
+            }
         }
     }
 }
@@ -990,6 +1003,13 @@ fn convert_address(address: socket2::SockAddr) -> io::Result<SocketAddr> {
 impl fmt::Debug for TcpSocket {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.inner.fmt(fmt)
+    }
+}
+
+#[cfg(target_os = "fluxos")]
+impl socket2::AsSocket for TcpSocket {
+    fn as_socket(&self) -> socket2::Socket {
+        self.inner.as_socket()
     }
 }
 

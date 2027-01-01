@@ -239,6 +239,9 @@ feature! {
                                 target_os = "tvos",
                                 target_os = "visionos",
                                 target_os = "watchos",
+                                // Only for reads: FluxOS can take a part of a write although
+                                // the connection stays writable.
+                                target_os = "fluxos",
                             )
                         )) && short_read_means_drained && short_io_clears_readiness(n, len) {
                             self.registration.clear_readiness(evt);

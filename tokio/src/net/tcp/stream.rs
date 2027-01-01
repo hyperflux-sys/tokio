@@ -300,6 +300,11 @@ impl TcpStream {
                 .map(|io| io.into_raw_fd())
                 .map(|raw_fd| unsafe { std::net::TcpStream::from_raw_fd(raw_fd) })
         }
+
+        #[cfg(target_os = "fluxos")]
+        {
+            self.io.into_inner().map(Into::into)
+        }
     }
 
     /// Returns the local address that this stream is bound to.
@@ -1521,7 +1526,8 @@ impl AsyncWrite for TcpStream {
     }
 
     fn is_write_vectored(&self) -> bool {
-        true
+        // FluxOS sends only the first buffer. Callers that know this put everything in one.
+        !cfg!(target_os = "fluxos")
     }
 
     #[inline]
@@ -1580,6 +1586,14 @@ cfg_windows! {
         fn as_socket(&self) -> BorrowedSocket<'_> {
             unsafe { BorrowedSocket::borrow_raw(self.as_raw_socket()) }
         }
+    }
+}
+
+#[cfg(target_os = "fluxos")]
+impl socket2::AsSocket for TcpStream {
+    fn as_socket(&self) -> socket2::Socket {
+        let stream: &std::net::TcpStream = self.io.as_ref();
+        stream.as_socket()
     }
 }
 

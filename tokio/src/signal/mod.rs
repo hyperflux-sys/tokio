@@ -56,19 +56,23 @@ pub(crate) mod registry;
 pub mod unix;
 pub mod windows;
 
+#[cfg_attr(target_os = "fluxos", allow(dead_code))]
 mod reusable_box;
 use self::reusable_box::ReusableBoxFuture;
 
+#[cfg_attr(target_os = "fluxos", allow(dead_code))]
 #[derive(Debug)]
 struct RxFuture {
     inner: ReusableBoxFuture<Receiver<()>>,
 }
 
+#[cfg_attr(target_os = "fluxos", allow(dead_code))]
 async fn make_future(mut rx: Receiver<()>) -> Receiver<()> {
     rx.changed().await.expect("signal sender went away");
     rx
 }
 
+#[cfg_attr(target_os = "fluxos", allow(dead_code))]
 impl RxFuture {
     fn new(rx: Receiver<()>) -> Self {
         Self {
