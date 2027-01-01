@@ -20,7 +20,25 @@ pub(crate) fn check_socket_for_blocking<S: AsFd>(s: &S) -> crate::io::Result<()>
     Ok(())
 }
 
-#[cfg(not(unix))]
+#[cfg(target_os = "fluxos")]
+#[allow(unused_variables)]
+#[track_caller]
+pub(crate) fn check_socket_for_blocking<S>(s: &S) -> crate::io::Result<()>
+where
+    S: std::os::fluxos::net::Pollable,
+{
+    #[cfg(not(tokio_allow_from_blocking_fd))]
+    debug_assert!(
+        s.nonblocking(),
+        "Registering a blocking socket with the tokio runtime is unsupported. \
+        If you wish to do anyways, please add `--cfg tokio_allow_from_blocking_fd` to your \
+        RUSTFLAGS. See github.com/tokio-rs/tokio/issues/7172 for details."
+    );
+
+    Ok(())
+}
+
+#[cfg(not(any(unix, target_os = "fluxos")))]
 #[allow(unused_variables)]
 pub(crate) fn check_socket_for_blocking<S>(s: &S) -> crate::io::Result<()> {
     // we cannot retrieve the nonblocking status on windows

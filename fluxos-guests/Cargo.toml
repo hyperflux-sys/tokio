@@ -1,0 +1,30 @@
+[workspace]
+
+[package]
+name = "fluxos-guests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Programs that test tokio, mio and socket2 on FluxOS"
+
+[dependencies]
+fluxos-c-library = { path = "../../hyperflux/hyperflux/fluxos-std/c-library" }
+hyperflux-fluxos = { path = "../../hyperflux/hyperflux/hyperflux-fluxos", features = ["std"] }
+axum = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+socket2 = "0.6"
+tokio = { version = "1", features = ["full"] }
+
+[patch.crates-io]
+mio = { path = "../../mio" }
+socket2 = { path = "../../socket2" }
+tokio = { path = "../tokio" }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+codegen-units = 1
+lto = true
